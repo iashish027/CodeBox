@@ -1,4 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
+
+import { AuthService } from '../../../core/service/auth.service';
 
 interface FormField {
   id: keyof SignUpFormData;
@@ -13,12 +17,18 @@ interface SignUpFormData {
 }
 
 @Component({
-  selector: 'app-sign-up-form',
-  standalone: true,
-  templateUrl: './sign-up-form.component.html',
-  styleUrl: './sign-up-form.component.scss'
+    selector: 'app-sign-up-form',
+    imports: [FormsModule],
+    templateUrl: './sign-up-form.component.html',
+    styleUrl: './sign-up-form.component.scss'
 })
 export class SignUpFormComponent {
+  protected readonly isSubmitting = signal(false);
+  protected readonly message = signal('');
+  protected readonly errorMessage = signal('');
+
+  constructor(private readonly authService: AuthService) {}
+
   protected readonly formFields: FormField[] = [
     { id: 'handle', label: 'Handle', type: 'text' },
     { id: 'email', label: 'Email', type: 'email' },
@@ -41,6 +51,24 @@ export class SignUpFormComponent {
   }
 
   protected handleSubmit(): void {
-    console.log('Form Data:', this.formData);
+    if (this.isSubmitting()) return;
+
+    this.isSubmitting.set(true);
+    this.message.set('');
+    this.errorMessage.set('');
+
+    this.authService.signUp({
+      email: this.formData.email,
+      username: this.formData.handle,
+      password: this.formData.password
+    }).pipe(finalize(() => this.isSubmitting.set(false))).subscribe({
+      next: () => {
+        this.message.set('Account created. Check your email to verify it.');
+        this.formData = { handle: '', email: '', password: '' };
+      },
+      error: (error: { error?: { message?: string; detail?: string } }) => {
+        this.errorMessage.set(error.error?.message ?? error.error?.detail ?? 'Signup failed. Please try again.');
+      }
+    });
   }
 }

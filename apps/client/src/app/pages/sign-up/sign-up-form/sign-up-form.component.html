@@ -14,5 +14,10 @@
     </div>
   }
 
-  <button type="submit">Register</button>
+  @if (message()) { <p role="status">{{ message() }}</p> }
+  @if (errorMessage()) { <p role="alert">{{ errorMessage() }}</p> }
+
+  <button type="submit" [disabled]="isSubmitting()">
+    {{ isSubmitting() ? 'Registering…' : 'Register' }}
+  </button>
 </form>

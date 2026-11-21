@@ -1,5 +1,7 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
+from app.config.config import config
 from app.modules.auth.routes import router as auth_router
 from app.modules.problems.routes import router as problems_router
 from app.shared.errors.handlers import register_exception_handlers
@@ -9,6 +11,14 @@ app = FastAPI(
     docs_url=None,
     redoc_url=None,
     openapi_url=None,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=list(config.cors_origins),
+    allow_credentials=config.cors_allow_credentials,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
