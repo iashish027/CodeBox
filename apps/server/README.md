@@ -1,6 +1,6 @@
 # CodeBox FastAPI Server
 
-Python/FastAPI migration of the existing Express backend in `apps/server`.
+Python/FastAPI backend for CodeBox.
 
 ## Setup
 
@@ -12,7 +12,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --host 127.0.0.1 --port 5000
 ```
 
-The server reads the same environment variables as the current Node backend:
+The server reads these environment variables:
 
 - `DATABASE_URL`
 - `SERVER_PORT`

@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import re
+from uuid import uuid4
 
 import jwt
 
@@ -32,13 +33,18 @@ def _duration_to_timedelta(value: str | None) -> timedelta | None:
 
 def generate_access_token(user: dict[str, object]) -> str:
     env = get_env()
+    issued_at = datetime.now(timezone.utc)
     payload: dict[str, object] = {
         "sub": str(user.get("id") or user.get("_id")),
         "role": user.get("role") or "user",
+        # A unique token ID supports token-level revocation/auditing; `iat` records
+        # when this particular token was created.
+        "jti": str(uuid4()),
+        "iat": issued_at,
     }
 
     expires_in = _duration_to_timedelta(env.JWT_EXPIRES_IN)
     if expires_in:
-        payload["exp"] = datetime.now(timezone.utc) + expires_in
+        payload["exp"] = issued_at + expires_in
 
     return jwt.encode(payload, env.JWT_SECRET or "", algorithm="HS256")

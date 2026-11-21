@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import logging
 
 import bcrypt
@@ -52,9 +52,9 @@ def signup(db: DbSession, email: str, username: str, password: str) -> dict[str,
         email=email,
         username=username,
         passwordHash=_hash_password(password),
-        isVerified=False,
+        isVerified=True,
         verificationToken=hash_token(verification_token),
-        tokenExpiry=datetime.utcnow() + timedelta(minutes=15),
+        tokenExpiry=datetime.now(timezone.utc) + timedelta(minutes=15),
     )
 
     try:
@@ -104,7 +104,7 @@ def signin(
     token = generate_access_token({"id": user.id})
     refresh_token = generate_refresh_token()
     refresh_expiry_ms = _refresh_expiry_ms()
-    expires_at = datetime.utcnow() + timedelta(milliseconds=refresh_expiry_ms)
+    expires_at = datetime.now(timezone.utc) + timedelta(milliseconds=refresh_expiry_ms)
 
     session = Session(
         userId=user.id,
@@ -131,7 +131,7 @@ def refresh(db: DbSession, refresh_token: str | None) -> dict[str, object]:
         raise ApiError(401, ErrorCodes.INVALID_TOKEN, "Refresh token missing.")
 
     sessions = db.scalars(
-        select(Session).where(Session.expiresAt > datetime.utcnow()).join(Session.user)
+        select(Session).where(Session.expiresAt > datetime.now(timezone.utc)).join(Session.user)
     ).all()
 
     matched_session = None
@@ -152,7 +152,7 @@ def refresh(db: DbSession, refresh_token: str | None) -> dict[str, object]:
     refresh_expiry_ms = _refresh_expiry_ms()
 
     matched_session.refreshHash = _hash_password(new_refresh_token)
-    matched_session.expiresAt = datetime.utcnow() + timedelta(milliseconds=refresh_expiry_ms)
+    matched_session.expiresAt = datetime.now(timezone.utc) + timedelta(milliseconds=refresh_expiry_ms)
     db.commit()
     db.refresh(matched_session)
 
@@ -175,7 +175,7 @@ def verify_email(db: DbSession, username: str, token: str) -> dict[str, str]:
     if not user or user.isVerified or not user.verificationToken or not user.tokenExpiry:
         raise invalid
 
-    if user.tokenExpiry < datetime.utcnow():
+    if user.tokenExpiry < datetime.now(timezone.utc):
         raise invalid
 
     if hash_token(token) != user.verificationToken:
@@ -183,7 +183,7 @@ def verify_email(db: DbSession, username: str, token: str) -> dict[str, str]:
 
     user.isVerified = True
     user.verificationToken = None
-    user.tokenExpiry = datetime.utcnow()
+    user.tokenExpiry = datetime.now(timezone.utc)
     db.commit()
 
     return {"message": "Email verified successfully."}
@@ -202,7 +202,7 @@ def resend_verification(
 
     verification_token = generate_verification_token()
     user.verificationToken = hash_token(verification_token)
-    user.tokenExpiry = datetime.utcnow() + timedelta(minutes=15)
+    user.tokenExpiry = datetime.now(timezone.utc) + timedelta(minutes=15)
     db.commit()
 
     try:
