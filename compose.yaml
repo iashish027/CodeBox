@@ -1,17 +1,17 @@
 services:
   postgres:
-    image: postgres:16-alpine
-    container_name: codebox-postgres
+    image: postgres:17
+    container_name: postgres-db
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: codebox
+      POSTGRES_USER: codebox
+      POSTGRES_PASSWORD: codebox123
+      POSTGRES_DB: mydb
     ports:
-      - "5433:5432"
+      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d codebox"]
+      test: ["CMD-SHELL", "pg_isready -U codebox -d mydb"]
       interval: 5s
       timeout: 5s
       retries: 10

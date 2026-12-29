@@ -17,7 +17,7 @@ def generate_slug(title: str) -> str:
     return re.sub(r"-+", "-", slug)
 
 
-def _serialize_problem(db: DbSession, problem: Problem) -> dict[str, Any]:
+def serialize_problem(db: DbSession, problem: Problem) -> dict[str, Any]:
     # Select only public sample fields. Hidden rows and their data are never
     # loaded by this public API path.
     examples = [
@@ -69,7 +69,7 @@ def get_problem(db: DbSession, slug: str) -> dict[str, Any]:
             "Problem not found",
         )
 
-    return _serialize_problem(db, problem)
+    return serialize_problem(db, problem)
 
 
 def create_problem(db: DbSession, problem: dict[str, Any]) -> dict[str, Any]:
@@ -95,7 +95,7 @@ def create_problem(db: DbSession, problem: dict[str, Any]) -> dict[str, Any]:
     db.commit()
     db.refresh(new_problem)
 
-    return _serialize_problem(db, new_problem)
+    return serialize_problem(db, new_problem)
 
 
 def update_problem(db: DbSession, problem: dict[str, Any]) -> dict[str, Any]:
@@ -141,4 +141,4 @@ def update_problem(db: DbSession, problem: dict[str, Any]) -> dict[str, Any]:
     db.commit()
     db.refresh(current_problem)
 
-    return _serialize_problem(db, current_problem)
+    return serialize_problem(db, current_problem)

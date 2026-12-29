@@ -1,0 +1,41 @@
+<div class="sign-in-page">
+  <p class="intro">Sign in to your CodeBox account</p>
+
+  <div class="sign-in-box">
+    <p class="box-title">Enter CodeBox</p>
+
+    <form (ngSubmit)="handleSubmit()">
+      <div class="field">
+        <label for="identifier">Email or username</label>
+        <input
+          id="identifier"
+          name="identifier"
+          type="text"
+          [(ngModel)]="identifier"
+          autocomplete="username"
+          required
+        >
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          [(ngModel)]="password"
+          autocomplete="current-password"
+          required
+        >
+      </div>
+
+      @if (errorMessage()) {
+        <p class="error-message" role="alert">{{ errorMessage() }}</p>
+      }
+
+      <button type="submit" [disabled]="isSubmitting()">
+        {{ isSubmitting() ? 'Signing in…' : 'Sign in' }}
+      </button>
+    </form>
+  </div>
+</div>

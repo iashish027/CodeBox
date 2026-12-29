@@ -1,0 +1,95 @@
+<main class="problem-detail-page">
+  <a class="back-link" routerLink="/problems"><span aria-hidden="true">←</span> Problem set</a>
+
+  @if (loading()) {
+    <section class="state-card" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Loading problem…</p>
+    </section>
+  } @else if (errorMessage()) {
+    <section class="state-card error-card" role="alert">
+      <h1>Problem unavailable</h1>
+      <p>{{ errorMessage() }}</p>
+      <a class="return-button" routerLink="/problems">Back to problem set</a>
+    </section>
+  } @else if (problem(); as item) {
+    <div class="detail-layout">
+      <article class="problem-content">
+        <header class="problem-heading">
+          <div class="title-row">
+            <h1>{{ item.title }}</h1>
+            <span class="difficulty" [class]="'difficulty difficulty-' + item.difficulty.toLowerCase()">
+              {{ difficultyLabel(item.difficulty) }}
+            </span>
+          </div>
+          <p class="problem-id">Problem #{{ item.id }}</p>
+        </header>
+
+        <section class="content-section statement">
+          <h2>Problem</h2>
+          <p>{{ item.description }}</p>
+        </section>
+
+        @if (item.inputFormat) {
+          <section class="content-section">
+            <h2>Input format</h2>
+            <p>{{ item.inputFormat }}</p>
+          </section>
+        }
+
+        @if (item.outputFormat) {
+          <section class="content-section">
+            <h2>Output format</h2>
+            <p>{{ item.outputFormat }}</p>
+          </section>
+        }
+
+        @if (item.constraints?.length) {
+          <section class="content-section">
+            <h2>Constraints</h2>
+            <ul class="constraints">
+              @for (constraint of item.constraints; track $index) {
+                <li><code>{{ constraint }}</code></li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (examples.length) {
+          <section class="content-section examples-section">
+            <h2>Examples</h2>
+            @for (example of examples; track $index) {
+              <div class="example-card">
+                <p class="example-label">Example {{ $index + 1 }}</p>
+                <div class="example-block">
+                  <h3>Input</h3>
+                  <pre>{{ example.input || '—' }}</pre>
+                </div>
+                <div class="example-block">
+                  <h3>Output</h3>
+                  <pre>{{ example.output || '—' }}</pre>
+                </div>
+              </div>
+            }
+          </section>
+        }
+      </article>
+
+      <aside class="problem-meta" aria-label="Problem limits">
+        <h2>Problem details</h2>
+        <div class="meta-row">
+          <span>Difficulty</span>
+          <strong>{{ difficultyLabel(item.difficulty) }}</strong>
+        </div>
+        <div class="meta-row">
+          <span>Time limit</span>
+          <strong>{{ item.timeLimit }} ms</strong>
+        </div>
+        <div class="meta-row">
+          <span>Memory limit</span>
+          <strong>{{ item.memoryLimit }} MB</strong>
+        </div>
+      </aside>
+    </div>
+  }
+</main>

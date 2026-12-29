@@ -38,6 +38,62 @@ def _refresh_expiry_ms() -> int:
         return 7 * 24 * 60 * 60 * 1000
 
 
+def _create_session(db: DbSession, user: User) -> dict[str, object]:
+    token = generate_access_token({"id": user.id})
+    refresh_token = generate_refresh_token()
+    refresh_expiry_ms = _refresh_expiry_ms()
+    expires_at = datetime.now(timezone.utc) + timedelta(milliseconds=refresh_expiry_ms)
+
+    db.add(
+        Session(
+            userId=user.id,
+            refreshHash=_hash_password(refresh_token),
+            expiresAt=expires_at,
+        )
+    )
+    db.commit()
+
+    return {
+        "token": token,
+        "refreshToken": refresh_token,
+        "refreshExpiryMs": refresh_expiry_ms,
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "username": user.username,
+        },
+    }
+
+
+def get_current_user(db: DbSession, subject: object) -> dict[str, object]:
+    try:
+        user_id = int(str(subject))
+    except (TypeError, ValueError) as error:
+        raise ApiError(401, ErrorCodes.INVALID_TOKEN, "Invalid access token.") from error
+
+    user = db.get(User, user_id)
+    if not user:
+        raise ApiError(401, ErrorCodes.INVALID_TOKEN, "Invalid access token.")
+
+    return {
+        "id": user.id,
+        "email": user.email,
+        "username": user.username,
+    }
+
+
+def logout(db: DbSession, refresh_token: str | None) -> None:
+    if not refresh_token:
+        return
+
+    sessions = db.scalars(select(Session)).all()
+    for session in sessions:
+        if _check_password(refresh_token, session.refreshHash):
+            db.delete(session)
+            db.commit()
+            return
+
+
 def signup(db: DbSession, email: str, username: str, password: str) -> dict[str, object]:
     existing_email = db.scalar(select(User).where(User.email == email))
     if existing_email:
@@ -69,17 +125,14 @@ def signup(db: DbSession, email: str, username: str, password: str) -> dict[str,
             "Unable to create account. Please try again.",
         ) from error
 
+    auth_session = _create_session(db, user)
+
     try:
         send_verification_mail(email, username, verification_token)
     except Exception as error:
         logger.exception("Email sending failed: %s", error)
 
-    return {
-        "id": user.id,
-        "email": user.email,
-        "username": user.username,
-        "message": "Account created successfully.",
-    }
+    return {**auth_session, "message": "Account created successfully."}
 
 
 def signin(
@@ -101,29 +154,7 @@ def signin(
     if not user.isVerified:
         raise ApiError(403, ErrorCodes.ACCOUNT_NOT_VERIFIED, "Account not verified.")
 
-    token = generate_access_token({"id": user.id})
-    refresh_token = generate_refresh_token()
-    refresh_expiry_ms = _refresh_expiry_ms()
-    expires_at = datetime.now(timezone.utc) + timedelta(milliseconds=refresh_expiry_ms)
-
-    session = Session(
-        userId=user.id,
-        refreshHash=_hash_password(refresh_token),
-        expiresAt=expires_at,
-    )
-    db.add(session)
-    db.commit()
-
-    return {
-        "token": token,
-        "refreshToken": refresh_token,
-        "refreshExpiryMs": refresh_expiry_ms,
-        "user": {
-            "id": user.id,
-            "email": user.email,
-            "username": user.username,
-        },
-    }
+    return _create_session(db, user)
 
 
 def refresh(db: DbSession, refresh_token: str | None) -> dict[str, object]:

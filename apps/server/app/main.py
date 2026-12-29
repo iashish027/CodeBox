@@ -1,5 +1,6 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.config.config import config
 from app.modules.auth.routes import router as auth_router
@@ -20,6 +21,26 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def validate_mutating_request_origin(request: Request, call_next):
+    origin = request.headers.get("origin")
+    if (
+        request.method in {"POST", "PUT", "PATCH", "DELETE"}
+        and origin
+        and origin not in config.cors_origins
+    ):
+        return JSONResponse(
+            status_code=403,
+            content={
+                "success": False,
+                "code": "ORIGIN_NOT_ALLOWED",
+                "message": "Request origin is not allowed.",
+            },
+        )
+
+    return await call_next(request)
 
 
 @app.get("/api/health")

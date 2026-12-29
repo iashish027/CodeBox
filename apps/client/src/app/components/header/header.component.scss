@@ -32,3 +32,41 @@ a:hover {
 span {
   color: #9ca3af;
 }
+
+.user-name {
+  color: #374151;
+  font-size: 0.9rem;
+}
+
+.avatar {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 0;
+  border-radius: 9999px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: default;
+}
+
+.session-status {
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+
+.retry-button,
+.logout-button {
+  border: 0;
+  background: transparent;
+  color: #2563eb;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.retry-button:hover,
+.logout-button:hover {
+  text-decoration: underline;
+}

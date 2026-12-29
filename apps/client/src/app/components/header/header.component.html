@@ -2,10 +2,30 @@
   <app-logo></app-logo>
 
   <nav>
-    <a routerLink="/login">Enter</a>
-
-    <span>|</span>
-
-    <a routerLink="/signup">Register</a>
+    @if (authStatus() === 'loading') {
+      @if (initializationError()) {
+        <span class="session-status" role="status">Session status unavailable</span>
+        <button class="retry-button" type="button" (click)="retryAuthenticationCheck()">
+          Retry
+        </button>
+      } @else {
+        <span class="session-status" role="status">Checking session…</span>
+      }
+    } @else if (currentUser(); as user) {
+      <span class="user-name">{{ user.username || user.email }}</span>
+      <button
+        class="avatar"
+        type="button"
+        [attr.aria-label]="'Signed in as ' + (user.username || user.email)"
+        [title]="user.username || user.email"
+      >
+        {{ avatarInitial() }}
+      </button>
+      <button class="logout-button" type="button" (click)="logout()">Logout</button>
+    } @else {
+      <a routerLink="/login">Enter</a>
+      <span>|</span>
+      <a routerLink="/signup">Register</a>
+    }
   </nav>
 </header>
