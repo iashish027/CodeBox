@@ -1,10 +1,87 @@
-# GET http://localhost:5000/api/health
+@baseUrl = http://localhost:5000
+@testEmail = codebox-test@example.com
+@testUsername = codebox-test-user
+@testPassword = Example@123
 
-POST http://localhost:5000/api/auth/signin
+### Health check
+GET {{baseUrl}}/api/health
+
+### Sign up
+# Change testEmail/testUsername before re-running this request after a successful signup.
+POST {{baseUrl}}/api/auth/signup
 Content-Type: application/json
 
 {
-    "email" : "ashishchh296@gmail.com",
-    "username" : "ashish1",
-    "password" : "Ashish@27"
+  "email": "{{testEmail}}",
+  "username": "{{testUsername}}",
+  "password": "{{testPassword}}"
+}
+### Sign in
+# The response returns an access token and sets the refreshToken HTTP-only cookie.
+POST {{baseUrl}}/api/auth/signin
+Content-Type: application/json
+
+{
+  "email": "{{testEmail}}",
+  "password": "{{testPassword}}"
+}
+
+### Refresh access token
+# If your HTTP client does not retain cookies from Sign in, paste its refreshToken value below.
+POST {{baseUrl}}/api/auth/refresh
+Cookie: refreshToken=4eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwicm9sZSI6InVzZXIiLCJqdGkiOiJlOGExODFlOS04YWM2LTQ2MmItOWU3OS0yOGM0ODE1NTM5NjQiLCJpYXQiOjE3OTQyNDIwNTl9.oKAeNwFMFw-mIN9CXwJPIxn2Z3j-L85NRby0-Mt2P04
+
+### Verify email
+# Get the verification token from the signup response or database while email delivery is not configured.
+GET {{baseUrl}}/api/auth/verify-email?username={{testUsername}}&token=replace-with-verification-token
+
+### Resend verification email
+POST {{baseUrl}}/api/auth/resend-verification
+Content-Type: application/json
+
+{
+  "email": "{{testEmail}}"
+}
+
+### Create problem
+# Run once; changing the title creates a different problem because titles must be unique.
+POST {{baseUrl}}/api/problems/create_problem
+Content-Type: application/json
+
+{
+  "problem": {
+    "title": "Two Sum API Test1",
+    "description": "Given an array of integers and a target, return the indices of two values that add to the target.",
+    "difficulty": "EASY",
+    "timeLimit": 1000,
+    "memoryLimit": 256,
+    "sampleInput": "[2, 7, 11, 15], 9",
+    "sampleOutput": "[0, 1]",
+    "inputFormat": "An integer array followed by an integer target.",
+    "outputFormat": "The indices of the two matching values.",
+    "constraints": "2 <= array length <= 10000"
+  }
+}
+
+### Get problem by slug
+GET {{baseUrl}}/api/problems/two-sum-api-test
+
+### Update problem
+# The title identifies the existing problem; it cannot be changed by this endpoint.
+POST {{baseUrl}}/api/problems/update_problem
+Content-Type: application/json
+
+{
+  "problem": {
+    "title": "Two Sum API Test",
+    "description": "Return indices of two array values that add to the target.",
+    "difficulty": "EASY",
+    "timeLimit": 1500,
+    "memoryLimit": 256,
+    "sampleInput": "[2, 7, 11, 15], 9",
+    "sampleOutput": "[0, 1]",
+    "inputFormat": "An integer array followed by an integer target.",
+    "outputFormat": "The indices of the two matching values.",
+    "constraints": "2 <= array length <= 10000"
+  }
 }
